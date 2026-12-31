@@ -1,0 +1,28 @@
+# ==============================================================================
+# Compiler & Clippy Guardrails for Cargo.toml
+# ==============================================================================
+# Paste the section below into your crate's `Cargo.toml`.
+# If you use a Cargo workspace, paste it under `[workspace.lints.rust]` and
+# `[workspace.lints.clippy]` in the root `Cargo.toml`, and add
+# `[lints] workspace = true` in each member crate's `Cargo.toml`.
+#
+# Pair this with `clippy.toml` (included in this kit) so unit tests can still
+# use `.unwrap()` and `.expect()` freely while production code stays strict.
+# ==============================================================================
+
+[lints.rust]
+# Enforce Rustdoc comments on all `pub` items (becomes a hard error with -D warnings)
+missing_docs = "warn"
+# Highlight any `unsafe` usage during review (change to "forbid" if unsafe is never allowed)
+unsafe_code = "warn"
+
+[lints.clippy]
+# Block casual panics and leftover debug macros in production code
+unwrap_used = "deny"
+expect_used = "warn"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+
+# Require a `// SAFETY: ...` comment on every `unsafe` block
+undocumented_unsafe_blocks = "deny"

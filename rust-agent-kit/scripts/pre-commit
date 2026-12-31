@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Git pre-commit hook for Rust projects.
+# Enforces formatting, Clippy, tests, and clean Rustdoc before every commit.
+#
+# To bypass in a genuine emergency only: git commit --no-verify
+
+set -euo pipefail
+
+if [[ ! -f "Cargo.toml" ]]; then
+  echo "[pre-commit] No Cargo.toml found in repo root; skipping Rust checks."
+  exit 0
+fi
+
+TMP_LOG="$(mktemp)"
+trap 'rm -f "${TMP_LOG}"' EXIT
+
+step() {
+  printf '
+==> [pre-commit] %s
+' "$1"
+}
+
+step "1/5 Checking formatting (cargo fmt)..."
+if ! cargo fmt --all -- --check; then
+  echo "[pre-commit] Formatting check failed. Run 'cargo fmt --all' and re-stage your files."
+  exit 1
+fi
+
+step "2/5 Running Clippy (zero warnings allowed)..."
+cargo clippy --all-targets --all-features -- -D warnings
+
+step "3/5 Running unit & integration tests..."
+cargo test --all-targets
+
+step "4/5 Running doc tests..."
+if ! cargo test --doc 2>&1 | tee "${TMP_LOG}"; then
+  if grep -q "no library targets found" "${TMP_LOG}"; then
+    echo "[pre-commit] Binary-only crate detected; skipping doc tests."
+  else
+    exit 1
+  fi
+fi
+
+step "5/5 Checking Rustdoc build (zero warnings allowed)..."
+RUSTDOCFLAGS="-D warnings" cargo doc --no-deps
+
+printf '
+==> [pre-commit] All checks passed! Proceeding with commit.
+'

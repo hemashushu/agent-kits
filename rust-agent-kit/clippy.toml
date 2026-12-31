@@ -1,0 +1,5 @@
+# Allow convenient test assertions inside `#[cfg(test)]` modules while keeping
+# `unwrap_used` and `expect_used` strict in production code.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-dbg-in-tests = true
